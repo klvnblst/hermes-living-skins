@@ -4,6 +4,12 @@
 
 A **Pixel-4K HD-2D living meadow & pond theme** for **Hermes Desktop** (`>=0.22.2`) where 9 animated companions live in your workspace, react in real time to Hermes SDK states (`thinking`, `tool`, `subagent`, `responding`, `complete`, `error`, `idle`), and evolve alongside your daily work — **100% offline, zero extra AI tokens, zero external network requests.**
 
+## Demo
+
+[![Watch Kanto Companions 1080p Demo](screenshots/demo-preview.gif)](https://github.com/klvnblst/hermes-living-skins/releases/download/v3.5.1/kanto-companions-demo.mp4)
+
+*Click the preview above to watch or download the full 1080p 30fps demo with audio (`kanto-companions-demo.mp4` on [Release v3.5.1](https://github.com/klvnblst/hermes-living-skins/releases/tag/v3.5.1)).*
+
 ## Highlights
 
 - **4 Hand-Drawn Pixel-4K Seasons × Day / Sunset / Night (12 real maps)**
