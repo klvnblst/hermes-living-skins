@@ -67,6 +67,14 @@ npm test             # Runs headless Chromium regression & performance suite
 - **Local persistence**: saves only theme preferences, active team, language override, and local XP/badges inside `ctx.storage`.
 - **Read-only layout detection**: observes active chat emptiness and composer geometry to toggle its own background readability veil and position its own canvas props — never modifies Hermes core DOM or behavior.
 
+## Support
+
+This project is free and open source under the MIT license. If it made your Hermes Desktop more fun to work in, you can support its maintenance on [Buy Me a Coffee](https://buymeacoffee.com/spnova05).
+
+## License
+
+MIT — see [LICENSE](../../LICENSE).
+
 ## Disclaimer
 
 *Unofficial fan-made pixel-art theme created for personal & community enjoyment. Not affiliated with, endorsed by, or sponsored by Nintendo, Creatures Inc., GAME FREAK Inc., or The Pokémon Company.*
