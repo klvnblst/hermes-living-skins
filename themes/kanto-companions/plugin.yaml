@@ -1,0 +1,11 @@
+name: kanto-companions
+version: "3.5.1"
+description: "Pixel-4K living meadow & pond theme for Hermes Desktop with 9 animated companions, 4 hand-drawn seasons (Spring Cherry Blossoms, Summer, Autumn, Winter Snow), Day/Sunset/Night sky selector, local RPG XP progression, 1-click Free Mode, and 9 languages."
+author: klvnblst
+manifest_version: 1
+kind: standalone
+requires_hermes: ">=0.22.2"
+provides_tools: []
+provides_hooks: []
+provides_middleware: []
+requires_env: []

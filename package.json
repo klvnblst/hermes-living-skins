@@ -1,0 +1,15 @@
+{
+  "name": "hermes-living-skins",
+  "version": "3.5.1",
+  "private": true,
+  "type": "module",
+  "description": "Modular engine for building reactive, offline living-world themes for Hermes Desktop.",
+  "scripts": {
+    "test": "node tests/desktop.mjs",
+    "portable": "node scripts/build.mjs kanto-companions --portable",
+    "pack": "python scripts/pack_assets.py themes/kanto-companions",
+    "build": "node scripts/build.mjs kanto-companions",
+    "install:hermes": "node scripts/install.mjs kanto-companions",
+    "ship": "npm run pack && npm run build && npm run install:hermes"
+  }
+}

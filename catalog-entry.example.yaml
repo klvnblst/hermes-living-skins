@@ -1,0 +1,35 @@
+# Copy this file to `NousResearch/hermes-agent/plugin-catalog/kanto-companions.yaml`
+# Replace <FULL_40_CHAR_COMMIT_SHA> with the pinned commit SHA from https://github.com/klvnblst/hermes-living-skins
+name: kanto-companions
+title: Kanto Companions
+repo: https://github.com/klvnblst/hermes-living-skins
+sha: <FULL_40_CHAR_COMMIT_SHA>
+subdir: dist/kanto-companions
+description: >-
+  Pixel-4K living meadow & pond theme for Hermes Desktop with 9 animated companions,
+  4 hand-drawn seasons (Spring Cherry Blossoms, Summer, Autumn, Winter Snow), Day/Sunset/Night
+  sky selector, local RPG XP progression, 1-click Free Mode, and 9 languages.
+  Disclosure — 100% offline desktop-only theme using only @hermes/plugin-sdk; stores
+  local preferences and XP in ctx.storage; read-only chat layout detection (zero core DOM
+  mutation). No network calls, no shell commands, no credentials, no telemetry.
+maintainer: klvnblst
+tier: community
+category: desktop
+version: "3.5.1"
+platforms: [linux, macos, windows]
+docs_url: https://github.com/klvnblst/hermes-living-skins#readme
+image: https://raw.githubusercontent.com/klvnblst/hermes-living-skins/<FULL_40_CHAR_COMMIT_SHA>/screenshots/banner.png
+screenshots:
+  - https://raw.githubusercontent.com/klvnblst/hermes-living-skins/<FULL_40_CHAR_COMMIT_SHA>/screenshots/01-summer-meadow.png
+  - https://raw.githubusercontent.com/klvnblst/hermes-living-skins/<FULL_40_CHAR_COMMIT_SHA>/screenshots/02-spring-sakura.png
+  - https://raw.githubusercontent.com/klvnblst/hermes-living-skins/<FULL_40_CHAR_COMMIT_SHA>/screenshots/03-autumn-sunset.png
+  - https://raw.githubusercontent.com/klvnblst/hermes-living-skins/<FULL_40_CHAR_COMMIT_SHA>/screenshots/04-winter-night.png
+  - https://raw.githubusercontent.com/klvnblst/hermes-living-skins/<FULL_40_CHAR_COMMIT_SHA>/screenshots/05-starter-selection.png
+  - https://raw.githubusercontent.com/klvnblst/hermes-living-skins/<FULL_40_CHAR_COMMIT_SHA>/screenshots/06-active-chat-veil.png
+readme: true
+capabilities:
+  provides_tools: []
+  provides_hooks: []
+  provides_middleware: []
+  requires_env: []
+requires_hermes: ">=0.22.2"

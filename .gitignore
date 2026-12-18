@@ -1,0 +1,25 @@
+# Secrets & local environment (never commit!)
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+credentials.json
+auth.json
+secrets.json
+
+# Dependencies & caches
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.bak
+*.tmp

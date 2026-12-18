@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-hermes-theme="kanto-companions" data-shell="portal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kanto Companions Pixel Art — Hermes Living Skin Simulator</title>
+  <style>
+    :root {
+      --ui-bg-chrome: #F5F6F2;
+      --ui-bg-editor: #FAFBFA;
+      --ui-bg-sidebar: #EFF1ED;
+      --theme-foreground: #181C20;
+      --theme-midground: #D93B3B;
+      --ui-border: rgba(24, 28, 32, 0.16);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    :root.dark {
+      --ui-bg-chrome: #0C0E13;
+      --ui-bg-editor: #13161E;
+      --ui-bg-sidebar: #0A0C10;
+      --theme-foreground: #EEF1F6;
+      --theme-midground: #F2C94C;
+      --ui-border: rgba(238, 241, 246, 0.16);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      color: var(--theme-foreground);
+      background: transparent;
+    }
+    .sim-shell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+      pointer-events: none;
+    }
+    .sim-hud {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      margin: 10px auto 0;
+      max-width: min(1220px, calc(100vw - 24px));
+      border-radius: 14px;
+      background: color-mix(in srgb, var(--ui-bg-editor) 84%, transparent);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--ui-border);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+      font-size: 12px;
+    }
+    .sim-hud .sep {
+      width: 1px;
+      height: 18px;
+      background: var(--ui-border);
+      margin: 0 2px;
+    }
+    .sim-hud button {
+      appearance: none;
+      border: 1px solid var(--ui-border);
+      background: color-mix(in srgb, var(--ui-bg-chrome) 78%, transparent);
+      color: var(--theme-foreground);
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    .sim-hud button:hover { transform: translateY(-1px); }
+    .sim-hud button.active {
+      background: #D93B3B;
+      color: #FFFDF9;
+      border-color: #D93B3B;
+    }
+    .sim-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .sim-intro {
+      text-align: center;
+      padding: 14px 26px;
+      border-radius: 18px;
+      background: color-mix(in srgb, var(--ui-bg-editor) 58%, transparent);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--ui-border);
+      pointer-events: auto;
+    }
+    .sim-intro h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      letter-spacing: 0.06em;
+    }
+    .sim-intro p {
+      margin: 0;
+      opacity: 0.88;
+      font-size: 13px;
+    }
+    .sim-chat-mock {
+      display: none;
+      width: min(680px, 92vw);
+      padding: 18px;
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--ui-bg-editor) 80%, transparent);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--ui-border);
+      pointer-events: auto;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .sim-chat-mock.visible { display: block; }
+    .sim-dock {
+      pointer-events: auto;
+      width: min(740px, 92vw);
+      margin: 0 auto 28px;
+    }
+    .sim-composer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 18px;
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--ui-bg-editor) 84%, transparent);
+      backdrop-filter: blur(14px);
+      border: 1.5px solid color-mix(in srgb, var(--theme-midground) 45%, var(--ui-border));
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+    }
+    .sim-composer input {
+      flex: 1;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--theme-foreground);
+      font-size: 14px;
+    }
+    .sim-badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: color-mix(in srgb, var(--theme-midground) 20%, transparent);
+    }
+  </style>
+</head>
+<body>
+  <div class="sim-shell">
+    <div class="sim-hud" id="hud">
+      <strong style="margin-right:4px">Kanto Sim</strong>
+      <button data-state="">Ocioso</button>
+      <button data-state="sleep">Dormindo</button>
+      <button data-state="typing">Digitando</button>
+      <button data-state="sent">Enviada</button>
+      <button data-state="thinking">Pensando</button>
+      <button data-state="tool" data-tool="code">Tool: Código ⚡🔥</button>
+      <button data-state="tool" data-tool="search">Tool: Busca 🌱</button>
+      <button data-state="tool" data-tool="web">Tool: Web 💧</button>
+      <button data-state="subagent">Subagentes (4×)</button>
+      <button data-state="responding">Respondendo</button>
+      <button data-state="celebrate">Concluído 🎉</button>
+      <button data-state="error">Erro 😱</button>
+      <button data-state="approval">Aprovação ❗</button>
+      <button data-state="affection">Afeto ♥</button>
+      <span class="sep"></span>
+      <button data-sky="day">Dia ☀️</button>
+      <button data-sky="sunset">Entardecer 🌇</button>
+      <button data-sky="night">Noite 🌙</button>
+      <button data-sky="auto">Auto</button>
+      <span class="sep"></span>
+      <button id="btnCampfire">Fogueira 🔥</button>
+      <button id="btnFlare">Fogueira Descontrolada! 🔥💧</button>
+      <button id="btnWaterGun">Jato d'Água 💧</button>
+      <button id="btnVine">Chicote 🌱</button>
+      <button id="btnBerry">Berry 🫐</button>
+      <button id="btnPicker">Pokédex / XP 🔴</button>
+      <button id="btnAddXp">+250 XP ⭐</button>
+      <button id="btnUnlockAll">Modo Livre 🔓</button>
+      <button id="btnRally">Chamar! 🎉</button>
+      <span class="sep"></span>
+      <button id="btnVeil">Véu: Preto</button>
+      <button id="btnDark">Modo Escuro</button>
+      <button id="btnChat">Simular Chat Ativo</button>
+    </div>
+
+    <div class="sim-center">
+      <div class="sim-intro" id="introBox" data-slot="aui_intro" data-chat-landing="true">
+        <h1>HERMES AGENT · KANTO</h1>
+        <p>Clique na fogueirinha de pedras para o Charmander acender! Clique nos Pokémon para carinho ou no gramado/lago para jogar Berries.</p>
+      </div>
+      <div class="sim-chat-mock" id="chatBox">
+        <strong>Conversa ativa · Véu Degradê Preto</strong><br />
+        Sem fundo verde escuro! O degradê neutro de preto mantém o texto super nítido enquanto Pikachu, Bulbasaur, Squirtle e Charmander interagem na barra de chat e na fogueirinha abaixo!
+      </div>
+    </div>
+
+    <div class="sim-dock" data-slot="composer-dock">
+      <div class="sim-composer" data-slot="composer-surface">
+        <input id="composerInput" type="text" placeholder="Digite aqui para interagir com os 4 Pokémon na barra e aperte Enter..." />
+        <span class="sim-badge" id="stateLabel">idle</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function makeAtom(initial) {
+      let val = initial
+      const subs = new Set()
+      return {
+        get: () => val,
+        set: next => {
+          val = next
+          subs.forEach(fn => fn(val))
+        },
+        subscribe: fn => {
+          subs.add(fn)
+          fn(val)
+          return () => subs.delete(fn)
+        }
+      }
+    }
+
+    window.__PREVIEW_HERMES_SDK__ = {
+      THEMES_AREA: 'themes',
+      PALETTE_AREA: 'palette',
+      host: {
+        state: {
+          busy: makeAtom(false),
+          awaitingResponse: makeAtom(false),
+          focusedSessionId: makeAtom('preview-session'),
+          focusedUsage: makeAtom({ context_percent: 24 }),
+          gateway: makeAtom('open'),
+          viewport: makeAtom({ width: window.innerWidth, height: window.innerHeight, narrow: false })
+        }
+      }
+    }
+
+    window.__PREVIEW_CTX__ = {
+      storage: { get: (_k, fb) => fb, set: () => {}, remove: () => {} },
+      register: () => () => {},
+      onEvent: () => () => {},
+      onDispose: () => {}
+    }
+  </script>
+  <script src="./kanto-companions.preview.js"></script>
+  <script>
+    window.__PREVIEW_PLUGIN__.register(window.__PREVIEW_CTX__)
+    const api = window.__HERMES_LIVING_SKIN__
+    const stateLabel = document.getElementById('stateLabel')
+
+    const qs = new URLSearchParams(window.location.search)
+    if (qs.get('clean') === '1') {
+      document.getElementById('hud').style.display = 'none'
+      const intro = document.getElementById('introBox')
+      intro.style.opacity = '0'
+      intro.style.pointerEvents = 'none'
+      document.getElementById('composerInput').placeholder = 'Ask Hermes anything...'
+      document.getElementById('stateLabel').style.display = 'none'
+    }
+    if (qs.get('lang')) api.setLanguage(qs.get('lang'))
+    if (qs.get('dark') === '1') document.documentElement.classList.add('dark')
+    if (qs.get('sky')) api.setSkyMode(qs.get('sky'))
+    if (qs.get('season')) api.setSeasonMode(qs.get('season'))
+    if (qs.get('veil')) api.setVeilStyle(qs.get('veil'))
+    if (qs.get('fire')) api.setCampfireIntensity(parseFloat(qs.get('fire')))
+    if (qs.get('starter') && qs.get('starter') !== 'none') api.chooseStarter(qs.get('starter'), true)
+    if (qs.get('unlock') === 'all') api.setSandboxUnlockAll(true)
+    if (qs.get('limit') !== null) api.setTeamLimit(parseInt(qs.get('limit'), 10))
+    if (qs.get('xp')) api.grantXp(parseInt(qs.get('xp'), 10))
+    if (qs.get('active') !== null) {
+      const ids = qs.get('active').split(',').map(s => s.trim()).filter(Boolean)
+      api.setActiveCompanions(ids)
+    }
+    const runDemoTriggers = () => {
+      if (qs.get('flare') === '1') api.triggerCampfireFlare()
+      if (qs.get('trick')) {
+        const [id, kind] = qs.get('trick').split(':')
+        api.triggerTrick(id, kind)
+      }
+      if (qs.get('release')) {
+        const id = qs.get('release')
+        api.toggleCompanion(id, false)
+        api.fastForward(0.8)
+        api.toggleCompanion(id, true)
+      }
+      if (qs.get('recall')) {
+        api.toggleCompanion(qs.get('recall'), false)
+      }
+      if (qs.get('advance')) {
+        api.fastForward(parseFloat(qs.get('advance')))
+      }
+      if (qs.get('picker') === '1') {
+        api.openPicker()
+      }
+      if (qs.get('freeze') === '1') {
+        api.getStage()?.setAnimate(false)
+      }
+    }
+    if (qs.get('advance')) {
+      setTimeout(runDemoTriggers, 250)
+    } else {
+      runDemoTriggers()
+    }
+    if (qs.get('state')) {
+      api.activityBridge.setSimulatedMode(qs.get('state'), qs.get('tool') || 'general')
+      stateLabel.textContent = qs.get('state')
+    }
+    if (qs.get('chat') === '1') {
+      document.getElementById('introBox').removeAttribute('data-slot')
+      document.getElementById('introBox').removeAttribute('data-chat-landing')
+      document.getElementById('introBox').style.display = 'none'
+      document.getElementById('chatBox').classList.add('visible')
+    }
+
+    document.querySelectorAll('button[data-state]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('button[data-state]').forEach(b => b.classList.remove('active'))
+        btn.classList.add('active')
+        const st = btn.dataset.state || null
+        const tool = btn.dataset.tool || 'general'
+        api.activityBridge.setSimulatedMode(st, tool)
+        stateLabel.textContent = st || 'idle'
+      })
+    })
+
+    document.querySelectorAll('button[data-sky]').forEach(btn => {
+      btn.addEventListener('click', () => api.setSkyMode(btn.dataset.sky))
+    })
+
+    const veils = ['black', 'theme', 'subtle']
+    const veilNames = { black: 'Véu: Preto', theme: 'Véu: Cor do Tema', subtle: 'Véu: Suave' }
+    let veilIdx = 0
+    document.getElementById('btnVeil').addEventListener('click', e => {
+      veilIdx = (veilIdx + 1) % veils.length
+      api.setVeilStyle(veils[veilIdx])
+      e.target.textContent = veilNames[veils[veilIdx]]
+    })
+
+    document.getElementById('btnDark').addEventListener('click', () => document.documentElement.classList.toggle('dark'))
+
+    let chatActive = false
+    document.getElementById('btnChat').addEventListener('click', () => {
+      chatActive = !chatActive
+      const intro = document.getElementById('introBox')
+      const chat = document.getElementById('chatBox')
+      if (chatActive) {
+        intro.style.display = 'none'
+        intro.removeAttribute('data-slot')
+        intro.removeAttribute('data-chat-landing')
+        chat.classList.add('visible')
+      } else {
+        intro.style.display = ''
+        intro.setAttribute('data-slot', 'aui_intro')
+        intro.setAttribute('data-chat-landing', 'true')
+        chat.classList.remove('visible')
+      }
+    })
+
+    document.getElementById('btnCampfire').addEventListener('click', () => api.lightCampfire())
+    document.getElementById('btnFlare').addEventListener('click', () => api.triggerCampfireFlare())
+    document.getElementById('btnWaterGun').addEventListener('click', () => api.triggerTrick('squirtle', 'water_gun'))
+    document.getElementById('btnVine').addEventListener('click', () => api.triggerTrick('bulbasaur', 'vine_whip'))
+    document.getElementById('btnBerry').addEventListener('click', () => api.throwBerry())
+    document.getElementById('btnPicker').addEventListener('click', () => api.togglePicker())
+    document.getElementById('btnAddXp').addEventListener('click', () => api.grantXp(250))
+    document.getElementById('btnUnlockAll').addEventListener('click', () => api.setSandboxUnlockAll(!api.progression.isSandboxUnlockAll()))
+    document.getElementById('btnRally').addEventListener('click', () => api.triggerRally())
+  </script>
+</body>
+</html>
