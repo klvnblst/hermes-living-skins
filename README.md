@@ -4,7 +4,7 @@
 
 A **Pixel-4K HD-2D living meadow & pond theme** for **Hermes Desktop** (`>=0.22.2`) where 9 animated companions live in your workspace, react in real time to Hermes SDK states (`thinking`, `tool`, `subagent`, `responding`, `complete`, `error`, `idle`), and evolve alongside your daily work — **100% offline, zero extra AI tokens, zero external network requests.**
 
-> **Install now:** `hermes plugins install klvnblst/hermes-living-skins/dist/kanto-companions --enable`, then restart Hermes Desktop. See [Installation](#installation).
+> **Install now (Hermes Desktop):** Open **Capabilities → Plugins → Install from Git** and paste `klvnblst/hermes-living-skins/dist/kanto-companions` (or open `hermes://plugin/install?repo=klvnblst/hermes-living-skins/dist/kanto-companions&enable=1`), then select **Kanto Companions** via `Ctrl+K` → **Change theme**. See [Installation](#installation).
 
 ## Demo
 
@@ -51,40 +51,40 @@ A **Pixel-4K HD-2D living meadow & pond theme** for **Hermes Desktop** (`>=0.22.
 
 ## Installation
 
-### Install directly from GitHub (works today)
+Kanto Companions is a **Desktop-only** theme plugin for **Hermes Desktop** (`>=0.22.2`). It is currently waiting for review in the official Hermes Plugin Catalog ([PR #172238](https://github.com/NousResearch/hermes-agent/pull/172238)) — you don't need to wait to install it.
 
-Kanto Companions is waiting for review in the official Hermes Plugin Catalog ([PR #172238](https://github.com/NousResearch/hermes-agent/pull/172238)). You don't need to wait: Hermes can install it straight from this repository.
+### Option 1: Install in Hermes Desktop (Recommended — Zero Warnings, Instant Discovery)
 
-1. Open a terminal (PowerShell, Terminal, etc.) and run:
+1. Open **Hermes Desktop** → **Capabilities → Plugins → Install from Git** (or use the 1-click deep link):
+   - Repository: `klvnblst/hermes-living-skins/dist/kanto-companions`
+   - Full URL: `https://github.com/klvnblst/hermes-living-skins/tree/main/dist/kanto-companions`
+   - 1-click Hermes deep link: `hermes://plugin/install?repo=klvnblst/hermes-living-skins/dist/kanto-companions&enable=1`
+2. Hermes Desktop detects it as a **desktop-only** plugin, installs it directly into `$HERMES_HOME/desktop-plugins/kanto-companions/`, and discovers it automatically — no manual plugin reload, no Node.js/Python needed, and no Python loader warnings.
+3. Activate the theme in **Hermes Desktop**:
+   - Press **`Ctrl+K`** (or `Cmd+K`) → **Change theme → Kanto Companions**, **or**
+   - Open **Settings → Appearance → Theme → Kanto Companions**, **or**
+   - Type `/skin kanto-companions` inside a **Hermes Desktop chat** window.
 
-   ```bash
-   hermes plugins install klvnblst/hermes-living-skins/dist/kanto-companions --enable
-   ```
+Once selected, Kanto Companions persists across app restarts and system reboots automatically (including accent variants such as `kanto-companions-accent-*`).
 
-   Hermes will print `Warning: custom (unreviewed) source — not from the Hermes catalog.` This is expected for any plugin installed from GitHub instead of the catalog.
+> **Important:** Do **not** set `display.skin: kanto-companions` in `config.yaml` or run `/skin kanto-companions` in the Python CLI/TUI. `config.yaml`'s `display.skin` only resolves Python CLI YAML skins (`$HERMES_HOME/skins/*.yaml`) and logs `Skin 'kanto-companions' not found, using default`; Desktop plugin themes are managed by Hermes Desktop's own theme registry (`THEMES_AREA`).
 
-2. **Fully close and reopen Hermes Desktop.**
-3. Switch to the theme with `/skin kanto-companions` or `Ctrl+K` → **Change theme → Kanto Companions**.
+### From the Hermes Plugin Catalog (after PR #172238 is merged)
 
-Requires Hermes Desktop `>=0.22.2`. No Node.js, Python, or `git clone` needed; the `hermes` command does everything.
+Open **Hermes Desktop → Capabilities → Plugins** (or the **Hermes Plugin Catalog**), search for **Kanto Companions**, and click **Install**.
 
-**Update to the latest version:**
+### Option 2: Installing via CLI (`hermes plugins install`)
 
-```bash
-hermes plugins update kanto-companions
-```
+> The CLI installer places packages under `$HERMES_HOME/plugins/` (intended for Python/unified packages). Prefer **Option 1** for a clean standalone desktop install.
 
-**Uninstall:**
+If you install via CLI (`hermes plugins install klvnblst/hermes-living-skins/dist/kanto-companions`):
+1. Do **not** pass `--enable` or add `kanto-companions` to `plugins.enabled` in `config.yaml` (there is no Python half, so enabling it in the Python loader logs a harmless `No __init__.py` warning).
+2. If Hermes Desktop was already open, run **`Ctrl+K` → Reload desktop plugins** (or restart Hermes Desktop) so Electron materializes the desktop half into `$HERMES_HOME/desktop-plugins/kanto-companions/`.
+3. Enable **Kanto Companions** in **Hermes Desktop → Capabilities → Plugins** (unified-package halves default to opt-in), then select it via **`Ctrl+K` → Change theme → Kanto Companions**.
 
-```bash
-hermes plugins remove kanto-companions
-```
-
-### From the Hermes Plugin Catalog (after the PR is merged)
-
-```bash
-hermes plugins install kanto-companions --enable
-```
+**Update / Uninstall:**
+- If installed via **Option 1 (Hermes Desktop):** update with **Force reinstall** from **Install from Git** (or uninstall via the trash button in **Capabilities → Plugins**).
+- If installed via **Option 2 (CLI):** run `hermes plugins update kanto-companions` or `hermes plugins remove kanto-companions`.
 
 ### Building From Source (Developers)
 
@@ -92,8 +92,8 @@ hermes plugins install kanto-companions --enable
 git clone https://github.com/klvnblst/hermes-living-skins
 cd hermes-living-skins
 npm run build           # Builds self-contained Catalog-ready dist/kanto-companions/desktop/plugin.js
-npm run install:hermes  # Installs locally into Hermes Desktop (non-destructive, creates backup)
-npm test                # Runs headless Chromium regression & performance suite
+npm run install:hermes  # Installs standalone into $HERMES_HOME/desktop-plugins/ (non-destructive, creates backup)
+npm test                # Runs headless Chromium startup, reload, lifecycle, and performance suite
 ```
 
 ## Disclosure (Hermes Catalog Rule 13)

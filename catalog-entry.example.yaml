@@ -15,7 +15,7 @@ description: >-
 maintainer: klvnblst
 tier: community
 category: desktop
-version: "3.5.1"
+version: "3.5.2"
 platforms: [linux, macos, windows]
 docs_url: https://github.com/klvnblst/hermes-living-skins#readme
 image: https://raw.githubusercontent.com/klvnblst/hermes-living-skins/<FULL_40_CHAR_COMMIT_SHA>/screenshots/banner.png

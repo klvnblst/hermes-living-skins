@@ -1,6 +1,6 @@
 {
   "name": "hermes-living-skins",
-  "version": "3.5.1",
+  "version": "3.5.2",
   "private": true,
   "type": "module",
   "description": "Modular engine for building reactive, offline living-world themes for Hermes Desktop.",

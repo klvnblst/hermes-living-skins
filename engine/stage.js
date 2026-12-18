@@ -3257,7 +3257,9 @@ export function createLivingStage({
       }
     },
     refresh() {
-      if (root.classList.contains('dark') !== dark) repaintMode()
+      const nextDark = root.classList.contains('dark')
+      const nextGround = readGround()
+      if (nextDark !== dark || nextGround !== groundCss) repaintMode()
     },
     setAnimate(on) {
       animateEnabled = Boolean(on)

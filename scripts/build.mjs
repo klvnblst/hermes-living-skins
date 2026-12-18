@@ -114,6 +114,11 @@ function buildTheme(themeId) {
   fs.mkdirSync(distDesktopDir, { recursive: true })
   fs.writeFileSync(path.join(distDesktopDir, 'plugin.js'), desktopPlugin, 'utf8')
   fs.copyFileSync(yamlPath, path.join(distDir, 'plugin.yaml'))
+  const afterInstallPath = path.join(themeDir, 'after-install.md')
+  const hasAfterInstall = fs.existsSync(afterInstallPath)
+  if (hasAfterInstall) {
+    fs.copyFileSync(afterInstallPath, path.join(distDir, 'after-install.md'))
+  }
 
   // Clean up legacy duplicate dist/portable folder or stale dist/sprites|seasons in default self-contained build
   if (!lite) {
@@ -142,6 +147,9 @@ function buildTheme(themeId) {
   console.log(`Built ${themeId} (${lite ? 'lite external' : 'portable catalog-ready'}):`)
   console.log(`  -> ${path.join(distDesktopDir, 'plugin.js')} (${sizeMiB} MiB)`)
   console.log(`  -> ${path.join(distDir, 'plugin.yaml')}`)
+  if (hasAfterInstall) {
+    console.log(`  -> ${path.join(distDir, 'after-install.md')}`)
+  }
   console.log(`  -> ${path.join(previewDir, `${themeId}.preview.js`)}`)
   if (counts.sprites || counts.seasons) {
     console.log(`  -> ${counts.sprites || 0} lazy species + ${counts.seasons || 0} seasonal 4K maps ${lite ? 'copied externally' : 'embedded for lazy on-demand decode'}`)

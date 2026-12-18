@@ -23,7 +23,7 @@ try {
   })
   await page.route('**/*', r => r.abort())
 
-  const ev = fn => page.evaluate(fn)
+  const ev = (fn, arg) => page.evaluate(fn, arg)
   const wait = ms => page.waitForTimeout(ms)
 
   await page.setContent(`
@@ -45,13 +45,64 @@ try {
   await ev(() => {
     window.o = {
       activeCompanions: ['pikachu', 'bulbasaur', 'jigglypuff', 'mimikyu'],
-      progression: { version: 2, starterId: 'pikachu', teamLimit: 4, sandboxUnlockAll: true },
-      seasonMode: 'winter'
+      progression: { version: 2, starterId: 'pikachu', teamLimit: 4, sandboxUnlockAll: true, xp: 420 },
+      seasonMode: 'winter',
+      skyMode: 'night',
+      language: 'pt-br'
     }
     window.events = {}
     window.stopFns = []
+    window.registeredThemes = new Map()
+    window.registeredPalette = new Map()
+    window.lifecycleOrder = []
+    window.observerTracker = { live: 0, created: 0, disconnected: 0 }
+    window.listenerTracker = { added: 0, removed: 0 }
     window.stat = { bg: 0, fg: 0, veil: 0 }
     window.sid = 'A'
+
+    const OrigMO = window.MutationObserver
+    window.MutationObserver = class TrackedMutationObserver extends OrigMO {
+      constructor(cb) {
+        super(cb)
+        this._trackedObserving = false
+        window.observerTracker.created++
+      }
+      observe(...args) {
+        if (!this._trackedObserving) {
+          this._trackedObserving = true
+          window.observerTracker.live++
+        }
+        return super.observe(...args)
+      }
+      disconnect() {
+        if (this._trackedObserving) {
+          this._trackedObserving = false
+          window.observerTracker.live--
+          window.observerTracker.disconnected++
+        }
+        return super.disconnect()
+      }
+    }
+
+    const origAdd = window.addEventListener.bind(window)
+    const origRemove = window.removeEventListener.bind(window)
+    window.addEventListener = function (...args) {
+      window.listenerTracker.added++
+      return origAdd(...args)
+    }
+    window.removeEventListener = function (...args) {
+      window.listenerTracker.removed++
+      return origRemove(...args)
+    }
+
+    const origPrepend = Element.prototype.prepend
+    Element.prototype.prepend = function (...nodes) {
+      if (this === document.body && nodes.some(n => n?.dataset?.livingSkinStage)) {
+        window.lifecycleOrder.push('stage_mounted')
+      }
+      return origPrepend.apply(this, nodes)
+    }
+
     window.host = {
       state: {
         focusedSessionId: { get: () => sid },
@@ -61,20 +112,39 @@ try {
     window.ctx = {
       // Simulate clean Catalog install with ZERO pre-copied files in plugin-files/data!
       files: { dataFolder: 'data', readDataUrl: async () => ({ ok: false }) },
-      storage: { get: (k, d) => o[k] ?? d, set: (k, v) => (o[k] = structuredClone(v)) },
+      storage: { get: (k, d) => (k in o ? structuredClone(o[k]) : d), set: (k, v) => (o[k] = structuredClone(v)) },
       onEvent: (k, v) => {
         events[k] = v
         return () => delete events[k]
       },
       register: x => {
         if (x.area === 'themes') {
-          const style = document.createElement('style')
+          window.lifecycleOrder.push(`theme_registered:${x.id}`)
+          window.registeredThemes.set(x.id, x.data)
+          let style = document.getElementById('test-theme-css')
+          if (!style) {
+            style = document.createElement('style')
+            style.id = 'test-theme-css'
+            document.head.append(style)
+          }
           style.textContent = x.data.customCSS
-          document.head.append(style)
+          return () => {
+            window.registeredThemes.delete(x.id)
+          }
+        }
+        if (x.area === 'palette') {
+          window.registeredPalette.set(x.id, x.data)
+          return () => {
+            window.registeredPalette.delete(x.id)
+          }
         }
         return () => {}
       },
       onDispose: f => stopFns.push(f)
+    }
+    window.unloadPlugin = () => {
+      const fns = stopFns.splice(0)
+      for (const f of fns) f()
     }
     const proto = CanvasRenderingContext2D.prototype
     for (const key of ['clearRect', 'createLinearGradient']) {
@@ -97,6 +167,114 @@ try {
 
   await page.addScriptTag({ type: 'module', content: injected })
   await page.waitForFunction(() => window.plug != null)
+
+  // 0a. Cold startup with fallback theme + delayed ThemeProvider reconciliation (TEST 03 & TEST 10)
+  await ev(() => {
+    document.documentElement.dataset.hermesTheme = 'portal'
+    window.lifecycleOrder = []
+    plug.register(ctx)
+  })
+  await wait(80)
+  assert.equal(await ev(() => window.registeredThemes.has(plug.id)), true, 'theme must register immediately on load')
+  assert.equal(await ev(() => document.querySelectorAll('[data-living-skin-stage]').length), 0, 'must not mount stage while fallback theme is painted')
+  assert.equal(await ev(() => Object.keys(events).length), 0, 'zero gateway listeners while inactive')
+  assert.equal(await ev(() => document.documentElement.dataset.hermesTheme), 'portal', 'must never forcibly override active theme')
+
+  // Simulate ThemeProvider resolving persisted selection asynchronously after $registryVersion bumps
+  await wait(220)
+  await ev(() => {
+    document.documentElement.dataset.hermesTheme = plug.id
+  })
+  await wait(160)
+  assert.equal(await ev(() => document.querySelectorAll('[data-living-skin-stage]').length), 1, 'delayed theme commit must mount stage automatically')
+  assert.deepEqual(
+    await ev(() => window.lifecycleOrder),
+    ['theme_registered:kanto-companions', 'stage_mounted'],
+    'THEMES_AREA registration must strictly precede stage mounting'
+  )
+
+  // 0b. Different theme selected: plugin must respect user preference & remain inert (TEST 07)
+  await ev(() => {
+    window.unloadPlugin()
+    document.documentElement.dataset.hermesTheme = 'everforest'
+    window.lifecycleOrder = []
+    plug.register(ctx)
+  })
+  await wait(180)
+  assert.equal(await ev(() => document.documentElement.dataset.hermesTheme), 'everforest', 'must not override another selected theme')
+  assert.equal(await ev(() => document.querySelectorAll('[data-living-skin-stage]').length), 0)
+  assert.equal(await ev(() => Object.keys(events).length), 0)
+
+  // 0c. Accent variant cold startup & live switching (TEST 12)
+  await ev(() => {
+    window.unloadPlugin()
+    document.documentElement.dataset.hermesTheme = `${plug.id}-accent-ff8800`
+    window.lifecycleOrder = []
+    plug.register(ctx)
+  })
+  await wait(160)
+  assert.equal(await ev(() => document.querySelectorAll('[data-living-skin-stage]').length), 1, 'accent variant must activate on startup')
+  assert.deepEqual(
+    await ev(() => window.lifecycleOrder),
+    ['theme_registered:kanto-companions', 'stage_mounted'],
+    'even when theme is already active on boot, THEMES_AREA must register BEFORE stage mounts'
+  )
+  await ev(() => {
+    document.documentElement.dataset.hermesTheme = `${plug.id}-accent-22aaee`
+  })
+  await wait(80)
+  assert.equal(await ev(() => document.querySelectorAll('[data-living-skin-stage]').length), 1, 'switching accent variants must keep a single stage')
+
+  // 0d. Plugin reload while active & repeated reloads leak check (TEST 05, TEST 09, TEST 11)
+  await ev(() => {
+    document.documentElement.dataset.hermesTheme = plug.id
+  })
+  await wait(120)
+  for (let i = 0; i < 5; i++) {
+    await ev(cycle => {
+      window.unloadPlugin()
+      // Alternate between batched reload (attribute stays kanto-companions) and flushed reload (flips via portal)
+      if (cycle % 2 === 1) document.documentElement.dataset.hermesTheme = 'portal'
+      window.lifecycleOrder = []
+      plug.register(ctx)
+      if (cycle % 2 === 1) {
+        queueMicrotask(() => {
+          document.documentElement.dataset.hermesTheme = plug.id
+        })
+      }
+    }, i)
+    await wait(100)
+    assert.equal(await ev(() => document.querySelectorAll('[data-living-skin-stage]').length), 1, `reload #${i + 1} must have exactly 1 stage`)
+    assert.equal(await ev(() => document.querySelectorAll('canvas').length), 2, `reload #${i + 1} must have exactly 2 canvases (bg + front)`)
+    assert.deepEqual(
+      await ev(() => window.lifecycleOrder),
+      ['theme_registered:kanto-companions', 'stage_mounted'],
+      `reload #${i + 1} must register theme before mounting stage`
+    )
+  }
+  assert.deepEqual(
+    await ev(() => [api.progression.getSnapshot().xp, o.seasonMode, o.skyMode, o.language, api.getActiveCompanions().length]),
+    [420, 'winter', 'night', 'pt-br', 4],
+    'repeated reloads must preserve XP, season, sky, language, and active companions'
+  )
+
+  // 0e. Disabled / disposed teardown must not resurrect stage on later theme change (TEST 08)
+  await ev(() => {
+    window.unloadPlugin()
+  })
+  await wait(80)
+  assert.equal(await ev(() => window.observerTracker.live), 0, 'all MutationObservers must disconnect on dispose')
+  assert.equal(await ev(() => window.listenerTracker.added - window.listenerTracker.removed), 0, 'all window listeners must be removed on dispose')
+  assert.equal(await ev(() => window.registeredThemes.size), 0, 'theme must unregister on dispose')
+  assert.equal(await ev(() => window.registeredPalette.size), 0, 'palette commands must unregister on dispose')
+  await ev(() => {
+    document.documentElement.dataset.hermesTheme = 'other'
+    document.documentElement.dataset.hermesTheme = plug.id
+  })
+  await wait(80)
+  assert.equal(await ev(() => document.querySelectorAll('[data-living-skin-stage]').length), 0, 'disposed plugin must never resurrect stage')
+
+  // Fresh active mount for full interactive & performance verification
   await ev(() => {
     document.documentElement.dataset.hermesTheme = plug.id
     plug.register(ctx)
@@ -220,10 +398,12 @@ try {
   await wait(250)
   assert.deepEqual(await ev(() => [stat.bg, stat.fg]), [0, 0])
 
-  await ev(() => stopFns.forEach(f => f()))
+  await ev(() => window.unloadPlugin())
   assert.equal(await ev(() => document.querySelectorAll('canvas').length), 0)
+  assert.equal(await ev(() => window.observerTracker.live), 0, 'zero leaked MutationObservers at end of run')
+  assert.equal(await ev(() => window.listenerTracker.added - window.listenerTracker.removed), 0, 'zero leaked window listeners at end of run')
   assert.deepEqual(errors, [])
-  console.log('Desktop OK (Catalog-portable, zero DOM mutation, zero errors)')
+  console.log('Desktop OK (Catalog-portable, startup/reload/lifecycle verified, zero DOM mutation, zero leaks, zero errors)')
 } finally {
   await browser.close()
 }

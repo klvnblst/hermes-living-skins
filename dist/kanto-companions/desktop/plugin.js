@@ -7563,7 +7563,9 @@ function createLivingStage({
       }
     },
     refresh() {
-      if (root.classList.contains('dark') !== dark) repaintMode()
+      const nextDark = root.classList.contains('dark')
+      const nextGround = readGround()
+      if (nextDark !== dark || nextGround !== groundCss) repaintMode()
     },
     setAnimate(on) {
       animateEnabled = Boolean(on)
@@ -7818,8 +7820,12 @@ function createLivingSkinPlugin({ themeConfig, assets, sdk }) {
     register(ctx) {
       const allCompanionIds = (themeConfig.companions || []).map(c => c.id)
       const root = document.documentElement
+      let disposed = false
       let stage = null
-      let pending = 0
+      let pendingRaf = 0
+      let postRegisterRaf = 0
+      let observer = null
+      let themeDisposer = null
       let paletteDisposers = []
 
       let registerPaletteCommands = () => {}
@@ -7890,45 +7896,63 @@ function createLivingSkinPlugin({ themeConfig, assets, sdk }) {
         }
       })
 
-      const sync = () => {
-        pending = 0
-        const active = isThemeActive(root.dataset.hermesTheme ?? '')
-        if (active && !stage) {
-          activityBridge = connect()
-          stage = createLivingStage({
-            themeConfig,
-            assets,
-            activityBridge,
-            initialState: state,
-            onActiveCompanionsChange: persistActiveCompanions,
-            onSeasonModeChange: mode => {
-              state.seasonMode = mode
-              ctx.storage.set('seasonMode', mode)
-            },
-            onSkyModeChange: mode => {
-              state.skyMode = mode
-              ctx.storage.set('skyMode', mode)
-            },
-            progression,
-            ctxFiles: ctx.files,
-            i18n
-          })
-        } else if (!active && stage) {
+      const destroyStage = () => {
+        if (activityBridge) {
           activityBridge.dispose()
           activityBridge = null
-          progression.resetUsageBaseline()
+        }
+        progression.resetUsageBaseline()
+        if (stage) {
           stage.destroy()
           stage = null
+        }
+      }
+
+      const sync = () => {
+        pendingRaf = 0
+        if (disposed) return
+        const active = isThemeActive(root.dataset.hermesTheme ?? '')
+        if (active && !stage) {
+          if (!document.body) {
+            scheduleSync()
+            return
+          }
+          const bridge = connect()
+          try {
+            stage = createLivingStage({
+              themeConfig,
+              assets,
+              activityBridge: bridge,
+              initialState: state,
+              onActiveCompanionsChange: persistActiveCompanions,
+              onSeasonModeChange: mode => {
+                state.seasonMode = mode
+                ctx.storage.set('seasonMode', mode)
+              },
+              onSkyModeChange: mode => {
+                state.skyMode = mode
+                ctx.storage.set('skyMode', mode)
+              },
+              progression,
+              ctxFiles: ctx.files,
+              i18n
+            })
+            activityBridge = bridge
+          } catch (err) {
+            bridge.dispose()
+            throw err
+          }
+        } else if (!active && stage) {
+          destroyStage()
         } else if (stage) {
           stage.refresh()
         }
       }
 
-      const observer = new MutationObserver(() => {
-        pending ||= requestAnimationFrame(sync)
-      })
-      observer.observe(root, { attributes: true, attributeFilter: ['data-hermes-theme', 'class'] })
-      sync()
+      const scheduleSync = () => {
+        if (disposed || pendingRaf) return
+        pendingRaf = requestAnimationFrame(sync)
+      }
 
       const apiHandle = {
         get activityBridge() { return activityBridge },
@@ -8014,7 +8038,9 @@ function createLivingSkinPlugin({ themeConfig, assets, sdk }) {
       }
       sdk.preview?.(apiHandle)
 
-      ctx.register({ id: NAME, area: THEMES_AREA, data: themePayload })
+      // 1. Register theme in Hermes THEMES_AREA FIRST so ThemeProvider can immediately
+      // resolve a persisted selection via $registryVersion before any DOM sync runs.
+      themeDisposer = ctx.register({ id: NAME, area: THEMES_AREA, data: themePayload })
 
       const kw = themeConfig.keywords || [NAME, 'living', 'theme', 'animation']
       const elementIcons = {
@@ -8063,6 +8089,7 @@ function createLivingSkinPlugin({ themeConfig, assets, sdk }) {
           }
         }
         paletteDisposers = []
+        if (disposed) return
 
         const addCmd = def => {
           const d = ctx.register({ area: PALETTE_AREA, ...def })
@@ -8309,20 +8336,46 @@ function createLivingSkinPlugin({ themeConfig, assets, sdk }) {
 
       registerPaletteCommands()
 
+      // 2. Observe theme and dark/light class transitions AFTER theme registration.
+      observer = new MutationObserver(scheduleSync)
+      observer.observe(root, { attributes: true, attributeFilter: ['data-hermes-theme', 'class'] })
+
+      // 3. Synchronize immediately, then reconcile once after microtask + paint frame so
+      // asynchronous ThemeProvider commits (or same-value reload transitions) are never missed.
+      sync()
+      queueMicrotask(() => {
+        if (!disposed) sync()
+      })
+      postRegisterRaf = requestAnimationFrame(() => {
+        postRegisterRaf = 0
+        if (!disposed) sync()
+      })
+
       ctx.onDispose(() => {
-        observer.disconnect()
-        cancelAnimationFrame(pending)
+        disposed = true
+        observer?.disconnect()
+        observer = null
+        if (pendingRaf) {
+          cancelAnimationFrame(pendingRaf)
+          pendingRaf = 0
+        }
+        if (postRegisterRaf) {
+          cancelAnimationFrame(postRegisterRaf)
+          postRegisterRaf = 0
+        }
         for (const dispose of paletteDisposers) {
           try {
             if (typeof dispose === 'function') dispose()
           } catch {}
         }
         paletteDisposers = []
+        try {
+          if (typeof themeDisposer === 'function') themeDisposer()
+        } catch {}
+        themeDisposer = null
         i18n.dispose()
         progression.dispose()
-        activityBridge?.dispose()
-        stage?.destroy()
-        stage = null
+        destroyStage()
       })
     }
   }
