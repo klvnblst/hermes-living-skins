@@ -4,6 +4,8 @@
 
 A **Pixel-4K HD-2D living meadow & pond theme** for **Hermes Desktop** (`>=0.22.2`) where 9 animated companions live in your workspace, react in real time to Hermes SDK states (`thinking`, `tool`, `subagent`, `responding`, `complete`, `error`, `idle`), and evolve alongside your daily work — **100% offline, zero extra AI tokens, zero external network requests.**
 
+> **Install now:** `hermes plugins install klvnblst/hermes-living-skins/dist/kanto-companions --enable`, then restart Hermes Desktop. See [Installation](#installation).
+
 ## Demo
 
 [![Watch Kanto Companions 1080p Demo](screenshots/demo-preview.gif)](https://github.com/klvnblst/hermes-living-skins/releases/download/v3.5.1/kanto-companions-demo.mp4)
@@ -49,21 +51,49 @@ A **Pixel-4K HD-2D living meadow & pond theme** for **Hermes Desktop** (`>=0.22.
 
 ## Installation
 
-### From the Hermes Plugin Catalog (Recommended)
+### Install directly from GitHub (works today)
+
+Kanto Companions is waiting for review in the official Hermes Plugin Catalog ([PR #172238](https://github.com/NousResearch/hermes-agent/pull/172238)). You don't need to wait: Hermes can install it straight from this repository.
+
+1. Open a terminal (PowerShell, Terminal, etc.) and run:
+
+   ```bash
+   hermes plugins install klvnblst/hermes-living-skins/dist/kanto-companions --enable
+   ```
+
+   Hermes will print `Warning: custom (unreviewed) source — not from the Hermes catalog.` This is expected for any plugin installed from GitHub instead of the catalog.
+
+2. **Fully close and reopen Hermes Desktop.**
+3. Switch to the theme with `/skin kanto-companions` or `Ctrl+K` → **Change theme → Kanto Companions**.
+
+Requires Hermes Desktop `>=0.22.2`. No Node.js, Python, or `git clone` needed; the `hermes` command does everything.
+
+**Update to the latest version:**
 
 ```bash
-hermes plugins install kanto-companions
-hermes plugins enable kanto-companions
+hermes plugins update kanto-companions
 ```
 
-Then switch themes in Hermes Desktop via `/skin kanto-companions` or `Ctrl+K` → **Change theme → Kanto Companions**.
+**Uninstall:**
+
+```bash
+hermes plugins remove kanto-companions
+```
+
+### From the Hermes Plugin Catalog (after the PR is merged)
+
+```bash
+hermes plugins install kanto-companions --enable
+```
 
 ### Building From Source (Developers)
 
 ```bash
-npm run build        # Builds self-contained Catalog-ready dist/kanto-companions/desktop/plugin.js
+git clone https://github.com/klvnblst/hermes-living-skins
+cd hermes-living-skins
+npm run build           # Builds self-contained Catalog-ready dist/kanto-companions/desktop/plugin.js
 npm run install:hermes  # Installs locally into Hermes Desktop (non-destructive, creates backup)
-npm test             # Runs headless Chromium regression & performance suite
+npm test                # Runs headless Chromium regression & performance suite
 ```
 
 ## Disclosure (Hermes Catalog Rule 13)
