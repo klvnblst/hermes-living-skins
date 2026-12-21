@@ -23,3 +23,12 @@ desktop.ini
 *.log
 *.bak
 *.tmp
+
+# Heavy intermediate asset generation & local QA scratch files
+themes/*/raw-assets/
+themes/*/qa-screenshots/
+themes/*/zoom-*.png
+themes/*/calibration-grid.png
+themes/*/atlas-v*.png
+themes/*/night-tents-preview.png
+themes/*/river-mask-preview.png
